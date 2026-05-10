@@ -31,6 +31,7 @@ require_once '../includes/sidebar.php';
                     <button class="btn btn-outline-secondary active" onclick="filterStok('semua')">Semua</button>
                     <button class="btn btn-outline-secondary" onclick="filterStok('snack')">Snack</button>
                     <button class="btn btn-outline-secondary" onclick="filterStok('minuman')">Minuman</button>
+                    <button class="btn btn-outline-secondary" onclick="filterStok('makanan')">Makanan</button>
                     <button class="btn btn-outline-secondary" onclick="filterStok('mie')">Mie</button>
                 </div>
             </div>
@@ -66,8 +67,9 @@ require_once '../includes/sidebar.php';
                 <h5 class="modal-title fw-bold" id="modalTitle">Tambah Produk</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
-            <form id="product-form">
+            <form id="product-form" enctype="multipart/form-data">
                 <input type="hidden" name="id" id="prod-id">
+                <input type="hidden" name="existing_gambar" id="existing-gambar">
                 <div class="modal-body p-4 pt-0">
                     <div class="mb-3">
                         <label class="form-label small">Nama Produk</label>
@@ -78,8 +80,13 @@ require_once '../includes/sidebar.php';
                         <select class="form-select bg-light border-0" name="kategori" id="prod-kategori" required>
                             <option value="snack">Snack</option>
                             <option value="minuman">Minuman</option>
+                            <option value="makanan">Makanan</option>
                             <option value="mie">Mie</option>
                         </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small">Foto Produk</label>
+                        <input type="file" class="form-control bg-light border-0" name="gambar" id="prod-gambar" accept="image/*">
                     </div>
                     <div class="row">
                         <div class="col-md-6 mb-3">
@@ -118,6 +125,7 @@ require_once '../includes/sidebar.php';
     function resetForm() {
         document.getElementById('product-form').reset();
         document.getElementById('prod-id').value = '';
+        document.getElementById('existing-gambar').value = '';
         document.getElementById('modalTitle').innerText = 'Tambah Produk';
     }
 </script>

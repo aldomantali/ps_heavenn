@@ -35,12 +35,21 @@
 
     <div class="mt-auto pt-3 border-top border-secondary border-opacity-25">
         <div class="user-pill d-flex align-items-center gap-3 bg-white bg-opacity-5 p-3 rounded-4">
-            <div class="avatar bg-secondary bg-opacity-25 rounded-circle d-flex align-items-center justify-content-center" style="width: 38px; height: 38px; border: 1px solid rgba(255,255,255,0.1);">
-                <i class="bi bi-person-fill text-white-50"></i>
+            <div class="avatar bg-secondary bg-opacity-25 rounded-circle d-flex align-items-center justify-content-center overflow-hidden" style="width: 38px; height: 38px; border: 1px solid rgba(255,255,255,0.1);">
+                <?php if (isset($_SESSION['foto']) && $_SESSION['foto']): ?>
+                    <img src="../<?php echo $_SESSION['foto']; ?>" style="width: 100%; height: 100%; object-fit: cover;">
+                <?php else: ?>
+                    <i class="bi bi-person-fill text-white-50"></i>
+                <?php endif; ?>
             </div>
             <div class="overflow-hidden">
                 <p class="small fw-bold text-white mb-0 truncate"><?php echo $_SESSION['nama_lengkap']; ?></p>
-                <p class="text-white-50 mb-0" style="font-size: 10px; text-transform: uppercase;"><?php echo $_SESSION['role']; ?></p>
+                <p class="text-white-50 mb-0 d-flex align-items-center gap-1" style="font-size: 9px; text-transform: uppercase;">
+                    <span class="badge bg-primary py-0 px-1" style="font-size: 8px;"><?php echo $_SESSION['role']; ?></span>
+                    <?php if (isset($_SESSION['wilayah']) && $_SESSION['wilayah']): ?>
+                         | <?php echo $_SESSION['wilayah']; ?>
+                    <?php endif; ?>
+                </p>
             </div>
         </div>
     </div>

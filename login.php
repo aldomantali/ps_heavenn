@@ -23,21 +23,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt->execute([$username]);
         $user = $stmt->fetch();
 
-        if ($user && password_verify($password, $user['password'])) {
-            // Login sukses
-            $_SESSION['user_id'] = $user['id'];
-            $_SESSION['username'] = $user['username'];
-            $_SESSION['nama_lengkap'] = $user['nama_lengkap'];
-            $_SESSION['role'] = $user['role'];
+        if ($user) {
+            if (password_verify($password, $user['password'])) {
+                // Login sukses
+                $_SESSION['user_id'] = $user['id'];
+                $_SESSION['username'] = $user['username'];
+                $_SESSION['nama_lengkap'] = $user['nama_lengkap'];
+                $_SESSION['role'] = $user['role'];
+                $_SESSION['foto'] = $user['foto'];
+                $_SESSION['wilayah'] = $user['wilayah'];
 
-            if ($user['role'] === 'admin') {
-                header('Location: pages/dashboard_admin.php');
+                if ($user['role'] === 'admin') {
+                    header('Location: pages/dashboard_admin.php');
+                } else {
+                    header('Location: pages/dashboard_kasir.php');
+                }
+                exit;
             } else {
-                header('Location: pages/dashboard_kasir.php');
+                $error = 'Password salah!';
             }
-            exit;
         } else {
-            $error = 'Username atau password salah!';
+            $error = 'Username tidak ditemukan!';
         }
     } else {
         $error = 'Silakan isi username dan password.';
@@ -55,7 +61,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <link rel="stylesheet" href="assets/css/style.css">
     <style>
         body {
-            background-color: #020617;
+            background-color: #f1f5f9;
             height: 100vh;
             display: flex;
             align-items: center;
@@ -64,13 +70,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             margin: 0;
         }
         .login-card {
-            background-color: #0f172a;
-            border: 1px solid #1e293b;
+            background-color: #ffffff;
+            border: 1px solid #cbd5e1;
             border-radius: 32px;
             padding: 48px;
             width: 100%;
             max-width: 440px;
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
         }
         .login-logo-container {
             width: 72px;
@@ -81,31 +87,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             align-items: center;
             justify-content: center;
             margin: 0 auto 24px;
-            box-shadow: 0 0 20px rgba(59, 130, 246, 0.3);
+            box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.2);
         }
         .form-label {
             font-size: 11px;
             text-transform: uppercase;
             letter-spacing: 0.1em;
             font-weight: 700;
-            color: #94a3b8;
+            color: #64748b;
         }
         .form-control {
-            background-color: #020617;
-            border: 1px solid #1e293b;
-            color: white;
+            background-color: #ffffff;
+            border: 1px solid #cbd5e1;
+            color: #0f172a;
             border-radius: 16px;
             padding: 14px 18px;
             font-size: 0.95rem;
         }
         .form-control:focus {
-            background-color: #020617;
-            border-color: #3b82f6;
-            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
-            color: white;
+            background-color: #ffffff;
+            border-color: #2563eb;
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
+            color: #0f172a;
         }
         .btn-primary {
-            background-color: #3b82f6;
+            background-color: #2563eb;
             border: none;
             border-radius: 16px;
             padding: 14px;
@@ -115,12 +121,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             margin-top: 10px;
         }
         .btn-primary:hover {
-            background-color: #2563eb;
+            background-color: #1d4ed8;
             transform: translateY(-2px);
-            box-shadow: 0 10px 20px -5px rgba(59, 130, 246, 0.4);
+            box-shadow: 0 10px 20px -5px rgba(37, 99, 235, 0.4);
         }
         .login-title {
-            color: white;
+            color: #0f172a;
             text-align: center;
             margin-bottom: 8px;
             font-weight: 800;
@@ -129,9 +135,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         .alert {
             border-radius: 16px;
-            background: rgba(244, 63, 94, 0.1);
-            border: 1px solid rgba(244, 63, 94, 0.2);
-            color: #fb7185;
+            background: #fee2e2;
+            border: 1px solid #fecaca;
+            color: #991b1b;
             padding: 12px;
             font-size: 0.85rem;
         }
@@ -143,7 +149,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <i class="bi bi-controller fs-1 text-white"></i>
         </div>
         <h3 class="login-title">PS HEAVEN</h3>
-        <p class="text-white-50 text-center small mb-4">Sophisticated Management System</p>
+        <p class="text-secondary text-center small mb-4">Sophisticated Management System</p>
         
         <?php if ($error): ?>
             <div class="alert alert-danger text-center mb-4"><?php echo $error; ?></div>

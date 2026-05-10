@@ -1,0 +1,14 @@
+{
+    "name": "ps-heaven/management-system",
+    "description": "Sistem Manajemen PlayStation Heaven",
+    "type": "project",
+    "require": {
+        "phpoffice/phpspreadsheet": "^1.29"
+    },
+    "authors": [
+        {
+            "name": "Senior Full-Stack Developer",
+            "email": "dev@psheaven.com"
+        }
+    ]
+}

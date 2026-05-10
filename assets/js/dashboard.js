@@ -127,10 +127,16 @@ async function loadStocks() {
         res.data.forEach(p => {
             const lowStockClass = p.stok < 5 ? 'text-danger fw-bold' : (p.stok < 10 ? 'text-warning' : '');
             const productJson = JSON.stringify(p).replace(/"/g, '&quot;');
+            const gambarUrl = p.gambar ? `../${p.gambar}` : '../assets/img/no-image.png';
             body.innerHTML += `
                 <tr>
                     <td class="px-3">${p.id}</td>
-                    <td><span class="badge bg-secondary opacity-75">${p.kategori.toUpperCase()}</span></td>
+                    <td>
+                        <div class="d-flex align-items-center">
+                            <img src="${gambarUrl}" class="rounded-3 me-2" style="width: 35px; height: 35px; object-fit: cover; border: 1px solid #ddd;">
+                            <span class="badge bg-secondary opacity-75">${p.kategori.toUpperCase()}</span>
+                        </div>
+                    </td>
                     <td>${p.nama}</td>
                     <td>Rp ${Number(p.harga_beli).toLocaleString('id-ID')}</td>
                     <td class="fw-bold">Rp ${Number(p.harga_jual).toLocaleString('id-ID')}</td>
@@ -159,10 +165,19 @@ async function loadKasirs() {
         res.data.forEach(k => {
             const statusBadge = k.status === 'aktif' ? 'bg-success' : 'bg-danger';
             const kasirJson = JSON.stringify(k).replace(/"/g, '&quot;');
+            const fotoUrl = k.foto ? `../${k.foto}` : '../assets/img/default-avatar.png';
             body.innerHTML += `
                 <tr class="hover:bg-slate-800/10 transition-colors">
                     <td class="px-3">#${k.id}</td>
-                    <td class="fw-bold text-white">${k.username}</td>
+                    <td>
+                        <div class="d-flex align-items-center">
+                            <img src="${fotoUrl}" class="rounded-circle me-3 shadow-sm border border-light" style="width: 40px; height: 40px; object-fit: cover;">
+                            <div>
+                                <div class="fw-bold text-white">${k.username}</div>
+                                <div class="extra-small text-white-50">${k.wilayah || 'Umum'}</div>
+                            </div>
+                        </div>
+                    </td>
                     <td>${k.nama_lengkap}</td>
                     <td><span class="badge ${statusBadge}">${k.status.toUpperCase()}</span></td>
                     <td class="small text-white-50">${new Date(k.created_at).toLocaleDateString()}</td>
@@ -181,6 +196,8 @@ function editKasir(k) {
     document.getElementById('kasir-id').value = k.id;
     document.getElementById('kasir-nama').value = k.nama_lengkap;
     document.getElementById('kasir-username').value = k.username;
+    document.getElementById('kasir-wilayah').value = k.wilayah || '';
+    document.getElementById('existing-foto').value = k.foto || '';
     document.getElementById('kasir-status').value = k.status;
     document.getElementById('kasir-password').required = false;
     document.getElementById('status-div').style.display = 'block';
@@ -189,25 +206,24 @@ function editKasir(k) {
     new bootstrap.Modal(document.getElementById('kasirModal')).show();
 }
 
-// Handling Form Kasir
+// Handling Form Kasir (Using FormData for uploads)
 document.getElementById('kasir-form')?.addEventListener('submit', async function(e) {
     e.preventDefault();
     const formData = new FormData(this);
-    const data = Object.fromEntries(formData.entries());
     
     // Validasi sederhana
-    if (!data.id && !data.password) {
+    if (!formData.get('id') && !formData.get('password')) {
         alert("Password wajib diisi untuk kasir baru!");
         return;
     }
 
-    const res = await fetchData('manage_kasir.php?action=save', {
+    const res = await fetch('../api/manage_kasir.php?action=save', {
         method: 'POST',
-        body: JSON.stringify(data),
-        headers: {'Content-Type': 'application/json'}
+        body: formData
     });
+    const result = await res.json();
 
-    if (res.success) {
+    if (result.success) {
         showToast('Data kasir berhasil disimpan!');
         const modalEl = document.getElementById('kasirModal');
         const modal = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
@@ -215,7 +231,7 @@ document.getElementById('kasir-form')?.addEventListener('submit', async function
         loadKasirs();
         this.reset();
     } else {
-        showToast(res.message, 'error');
+        showToast(result.message, 'error');
     }
 });
 
@@ -234,13 +250,36 @@ async function loadPrices() {
                     <td class="text-primary fw-bold">Rp ${Number(u.harga_per_jam).toLocaleString('id-ID')}</td>
                     <td class="font-mono small">${u.tv_ip || '-'}</td>
                     <td class="text-center">
-                        <button class="btn btn-sm btn-outline-primary" onclick='editPrice(${unitJson})'>
-                            <i class="bi bi-gear"></i> Config
-                        </button>
+                        <div class="btn-group">
+                            <button class="btn btn-sm btn-outline-primary" onclick='editPrice(${unitJson})' title="Konfigurasi">
+                                <i class="bi bi-gear"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger" onclick='deleteUnit(${u.id}, "${u.nama} #${u.nomor_unit}")' title="Hapus">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>
                     </td>
                 </tr>
             `;
         });
+    }
+}
+
+async function deleteUnit(id, label) {
+    if (!confirm(`Apakah Anda yakin ingin menghapus Unit ${label}?\n\nPERHATIAN: Riwayat perubahan harga untuk unit ini juga akan dihapus.`)) return;
+
+    const res = await fetchData(`manage_price.php?action=delete`, {
+        method: 'POST',
+        body: JSON.stringify({ id: id }),
+        headers: { 'Content-Type': 'application/json' }
+    });
+
+    if (res.success) {
+        showToast('Unit berhasil dihapus!');
+        loadPrices();
+        loadPriceHistory();
+    } else {
+        showToast(res.message, 'error');
     }
 }
 
@@ -345,6 +384,7 @@ function editProduct(p) {
     document.getElementById('prod-jual').value = p.harga_jual;
     document.getElementById('prod-stok').value = p.stok;
     document.getElementById('prod-satuan').value = p.satuan;
+    document.getElementById('existing-gambar').value = p.gambar || '';
     document.getElementById('modalTitle').innerText = 'Edit Produk';
     new bootstrap.Modal(document.getElementById('productModal')).show();
 }
@@ -352,22 +392,22 @@ function editProduct(p) {
 document.getElementById('product-form')?.addEventListener('submit', async function(e) {
     e.preventDefault();
     const formData = new FormData(this);
-    const data = Object.fromEntries(formData.entries());
     
-    const res = await fetchData('manage_stock.php?action=save', {
+    const res = await fetch('../api/manage_stock.php?action=save', {
         method: 'POST',
-        body: JSON.stringify(data),
-        headers: {'Content-Type': 'application/json'}
+        body: formData
     });
+    const result = await res.json();
 
-    if (res.success) {
+    if (result.success) {
         showToast('Produk berhasil disimpan!');
         const modalEl = document.getElementById('productModal');
         const modal = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
         modal.hide();
         loadStocks();
+        if(typeof loadSummary === 'function') loadSummary();
     } else {
-        showToast(res.message, 'error');
+        showToast(result.message, 'error');
     }
 });
 

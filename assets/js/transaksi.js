@@ -14,46 +14,58 @@ async function fetchData(endpoint, options = {}) {
 }
 
 async function loadUnits() {
-    const res = await fetchData('get_units.php');
     const container = document.getElementById('ps-units-container');
     const select = document.getElementById('ps-unit-select');
     
-    if (container && res.success) {
-        container.innerHTML = '';
-        select.innerHTML = '<option value="">-- Pilih Unit --</option>';
+    if (container) container.innerHTML = '<div class="col-12 text-center py-4 text-white-50 small"><span class="spinner-border spinner-border-sm me-2"></span>Memuat unit...</div>';
+
+    const res = await fetchData('get_units.php');
+    
+    if (res.success) {
+        if (container) {
+            container.innerHTML = '';
+            if (res.data.length === 0) {
+                container.innerHTML = '<div class="col-12 text-center py-5 text-white-50 small">Belum ada unit PS yang ditambahkan.</div>';
+            }
+        }
+        if (select) select.innerHTML = '<option value="">-- Pilih Unit --</option>';
         
         res.data.forEach(u => {
             const statusClass = u.status === 'playing' ? 'playing' : (u.status === 'maintenance' ? 'maintenance' : 'available');
             const statusLabel = u.status === 'available' ? 'Tersedia' : (u.status === 'playing' ? 'Sedang Main' : 'Perbaikan');
             
-            container.innerHTML += `
-                <div class="col-md-4">
-                    <div class="unit-card card h-100 border-0 shadow-sm">
-                        <div class="unit-card-header bg-${statusClass === 'available' ? 'success' : (statusClass === 'playing' ? 'danger' : 'warning')}"></div>
-                        <div class="card-body">
-                            <div class="d-flex justify-content-between align-items-start mb-3">
-                                <div>
-                                    <h5 class="fw-bold mb-0">${u.nama}</h5>
-                                    <small class="text-white-50">Unit #${u.nomor_unit}</small>
+            if (container) {
+                container.innerHTML += `
+                    <div class="col-6 col-md-4">
+                        <div class="unit-card card h-100 border-0 shadow-sm">
+                            <div class="unit-card-header bg-${statusClass === 'available' ? 'success' : (statusClass === 'playing' ? 'danger' : 'warning')}"></div>
+                            <div class="card-body p-3">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <div class="text-truncate" style="max-width: 70%">
+                                        <h6 class="fw-bold mb-0 text-primary text-truncate">${u.nama}</h6>
+                                        <small class="text-muted extra-small">Unit #${u.nomor_unit}</small>
+                                    </div>
+                                    <span class="badge status-${statusClass}" style="font-size: 8px;">${statusLabel}</span>
                                 </div>
-                                <span class="badge status-${statusClass}">${statusLabel}</span>
+                                <div class="extra-small mb-2 fw-bold text-dark">
+                                    Rp ${Number(u.harga_per_jam).toLocaleString('id-ID')}
+                                </div>
+                                ${u.status === 'available' ? 
+                                    `<button class="btn btn-outline-primary btn-xs w-100 rounded-3" onclick="selectUnit(${u.id})">Pilih</button>` : 
+                                    `<button class="btn btn-light btn-xs w-100 rounded-3 text-muted" disabled>Sewa</button>`
+                                }
                             </div>
-                            <div class="small mb-3">
-                                <i class="bi bi-tag-fill me-1 text-primary"></i> Rp ${Number(u.harga_per_jam).toLocaleString('id-ID')}/jam
-                            </div>
-                            ${u.status === 'available' ? 
-                                `<button class="btn btn-outline-primary btn-sm w-100 rounded-pill" onclick="selectUnit(${u.id})">Pilih Unit</button>` : 
-                                `<button class="btn btn-disabled btn-sm w-100 rounded-pill" disabled>Tidak Tersedia</button>`
-                            }
                         </div>
                     </div>
-                </div>
-            `;
+                `;
+            }
             
-            if (u.status === 'available') {
+            if (select && u.status === 'available') {
                 select.innerHTML += `<option value="${u.id}" data-price="${u.harga_per_jam}">${u.nama} #${u.nomor_unit}</option>`;
             }
         });
+    } else {
+        if (container) container.innerHTML = `<div class="col-12 text-center py-4 text-danger small">Gagal memuat unit: ${res.message}</div>`;
     }
 }
 
@@ -127,8 +139,8 @@ async function loadActiveSessions() {
                 <div class="p-3 border-bottom">
                     <div class="d-flex justify-content-between align-items-start mb-2">
                         <div>
-                            <div class="fw-bold fs-6">${trx.ps_nama} #${trx.nomor_unit}</div>
-                            <small class="text-white-50 timer-display" id="timer-${trx.id}" data-end="${trx.selesai_waktu}">00:00:00</small>
+                            <div class="fw-bold fs-6"><span class="badge bg-primary me-1">${trx.ps_nama}</span> #${trx.nomor_unit}</div>
+                            <small class="text-muted timer-display" id="timer-${trx.id}" data-end="${trx.selesai_waktu}">00:00:00</small>
                         </div>
                         <div class="d-flex gap-1">
                             <button class="btn btn-sm btn-outline-warning py-0 px-2" style="font-size: 10px;" onclick="cancelSession(${trx.id}, '${trx.ps_nama} #${trx.nomor_unit}')">
@@ -285,36 +297,49 @@ async function endSession(id, unit, price) {
 
 // Penjualan Produk
 async function loadCatalog(category = 'semua', search = '') {
-    const res = await fetchData(`get_products.php?kategori=${category}&search=${search}`);
     const container = document.getElementById('products-catalog-container');
-    if (container && res.success) {
-        container.innerHTML = '';
-        if (res.data.length === 0) {
-            container.innerHTML = '<div class="col-12 text-center py-5 text-white-50 small">Produk tidak ditemukan.</div>';
-            return;
-        }
-        res.data.forEach(p => {
-            const productJson = JSON.stringify(p).replace(/"/g, '&quot;');
-            container.innerHTML += `
-                <div class="col-md-4">
-                    <div class="card border-0 shadow-sm p-3 h-100 product-card cursor-pointer" onclick='addToCart(${productJson})'>
-                        <div class="fw-bold mb-1">${p.nama}</div>
-                        <div class="text-primary fw-bold small mb-2">Rp ${Number(p.harga_jual).toLocaleString('id-ID')}</div>
-                        <div class="d-flex justify-content-between align-items-center">
-                            <span class="badge ${p.stok < 5 ? 'bg-danger' : 'bg-light text-dark'} extra-small">Stok: ${p.stok}</span>
-                            <button class="btn btn-primary btn-xs py-0 px-2">+</button>
+    if (container) container.innerHTML = '<div class="col-12 text-center py-4 text-white-50 small"><span class="spinner-border spinner-border-sm me-2"></span>Memuat katalog...</div>';
+
+    const res = await fetchData(`get_products.php?kategori=${category}&search=${search}`);
+    if (container) {
+        if (res.success) {
+            container.innerHTML = '';
+            if (res.data.length === 0) {
+                container.innerHTML = '<div class="col-12 text-center py-5 text-white-50 small">Produk tidak ditemukan.</div>';
+                return;
+            }
+            res.data.forEach(p => {
+                const productJson = JSON.stringify(p).replace(/"/g, '&quot;');
+                const gambarUrl = p.gambar ? `../${p.gambar}` : '../assets/img/no-image.png';
+                container.innerHTML += `
+                    <div class="col-6 col-md-4 col-lg-3">
+                        <div class="card border-0 shadow-sm p-2 h-100 product-card cursor-pointer" onclick='addToCart(${productJson})'>
+                            <div class="position-relative mb-2">
+                                <img src="${gambarUrl}" class="w-100 rounded-3" style="height: 100px; object-fit: cover;">
+                                <span class="position-absolute top-0 end-0 badge ${p.stok < 5 ? 'bg-danger' : 'bg-dark'} m-1" style="font-size: 8px;">${p.stok} ${p.satuan}</span>
+                            </div>
+                            <div class="fw-bold extra-small text-truncate mb-1" title="${p.nama}">${p.nama}</div>
+                            <div class="text-primary fw-bold extra-small mb-2">Rp ${Number(p.harga_jual).toLocaleString('id-ID')}</div>
+                            <button class="btn btn-primary btn-xs w-100 py-1" style="font-size: 8px;">+ TAMBAH</button>
                         </div>
                     </div>
-                </div>
-            `;
-        });
+                `;
+            });
+        } else {
+            container.innerHTML = `<div class="col-12 text-center py-4 text-danger small">Gagal memuat produk: ${res.message}</div>`;
+        }
     }
 }
 
 function filterCategory(cat) {
-    const buttons = document.querySelectorAll('[onclick^="filterCategory"]');
-    buttons.forEach(btn => btn.classList.remove('active'));
-    if (event && event.currentTarget) event.currentTarget.classList.add('active');
+    const buttons = document.querySelectorAll('.btn-group .btn');
+    buttons.forEach(btn => {
+        btn.classList.remove('active');
+        // Check text or attribute
+        if(btn.innerText.toLowerCase() === cat.toLowerCase() || (cat === 'semua' && btn.innerText === 'Semua')) {
+            btn.classList.add('active');
+        }
+    });
     
     const searchVal = document.getElementById('product-search')?.value || '';
     loadCatalog(cat, searchVal);
@@ -347,7 +372,10 @@ async function loadRentalHistory() {
             body.innerHTML += `
                 <tr>
                     <td class="small">#${r.id}</td>
-                    <td><strong>${r.ps_nama}</strong><br><small class="text-white-50">Unit #${r.nomor_unit}</small></td>
+                    <td>
+                        <span class="badge bg-dark text-white mb-1">${r.ps_nama}</span><br>
+                        <small class="text-muted fw-bold">Unit #${r.nomor_unit}</small>
+                    </td>
                     <td class="small">${new Date(r.mulai_waktu).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</td>
                     <td>${r.durasi_menit}m</td>
                     <td class="fw-bold">Rp ${Number(r.total_harga).toLocaleString('id-ID')}</td>
@@ -385,34 +413,38 @@ function renderCart() {
     const totalDisplay = document.getElementById('cart-total-price');
     const emptyMsg = document.getElementById('cart-empty');
     const checkoutBtn = document.getElementById('checkout-btn');
+    const cartCount = document.getElementById('cart-count');
     
     if(!body) return;
 
     body.innerHTML = '';
     let total = 0;
+    let count = 0;
 
     if (cart.length === 0) {
-        emptyMsg.style.display = 'block';
-        checkoutBtn.disabled = true;
+        if(emptyMsg) emptyMsg.style.display = 'block';
+        if(checkoutBtn) checkoutBtn.disabled = true;
     } else {
-        emptyMsg.style.display = 'none';
-        checkoutBtn.disabled = false;
+        if(emptyMsg) emptyMsg.style.display = 'none';
+        if(checkoutBtn) checkoutBtn.disabled = false;
         
         cart.forEach(item => {
             const subtotal = item.qty * item.harga_jual;
             total += subtotal;
+            count += item.qty;
             body.innerHTML += `
                 <tr>
-                    <td>${item.nama}</td>
-                    <td>${item.qty} ${item.satuan}</td>
-                    <td>Rp ${Number(subtotal).toLocaleString('id-ID')}</td>
-                    <td><button class="btn btn-link text-danger btn-sm p-0" onclick="removeFromCart(${item.id})"><i class="bi bi-x-lg"></i></button></td>
+                    <td class="small">${item.nama}</td>
+                    <td class="small">${item.qty}x</td>
+                    <td class="small">Rp ${Number(subtotal).toLocaleString('id-ID')}</td>
+                    <td><button class="btn btn-link text-danger btn-sm p-0" onclick="removeFromCart(${item.id})"><i class="bi bi-x"></i></button></td>
                 </tr>
             `;
         });
     }
 
-    totalDisplay.innerText = 'Rp ' + total.toLocaleString('id-ID');
+    if(totalDisplay) totalDisplay.innerText = 'Rp ' + total.toLocaleString('id-ID');
+    if(cartCount) cartCount.innerText = count;
 }
 
 document.getElementById('product-link-session')?.addEventListener('change', function(e) {
@@ -465,16 +497,12 @@ document.getElementById('checkout-btn')?.addEventListener('click', async functio
     }
 });
 
-// Init
-window.addEventListener('DOMContentLoaded', () => {
-    if (document.getElementById('ps-units-container') || document.getElementById('product-link-session')) {
-        loadUnits();
-        loadActiveSessions();
-    }
-    if (document.getElementById('products-catalog-container')) {
-        loadCatalog();
-    }
-    if (document.getElementById('rental-history-body')) {
-        loadRentalHistory();
-    }
-});
+// Init - Handled by pages explicitly to avoid double calls
+// But keep a safety check if needed for other pages
+if (document.body.dataset.autoload === 'transaksi') {
+    window.addEventListener('DOMContentLoaded', () => {
+        if (document.getElementById('ps-units-container')) loadUnits();
+        if (document.getElementById('products-catalog-container')) loadCatalog();
+        if (document.getElementById('rental-history-body')) loadRentalHistory();
+    });
+}

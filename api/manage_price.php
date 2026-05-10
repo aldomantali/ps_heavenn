@@ -42,6 +42,25 @@ try {
         $stmt->execute([$nama, $nomor, $harga, $tv_ip]);
 
         echo json_encode(['success' => true, 'message' => 'Unit added']);
+    } elseif ($action === 'delete') {
+        $id = $input['id'] ?? '';
+        if (!$id) throw new Exception("ID unit diperlukan");
+
+        // Check if unit is in use in active transactions
+        $stmt = $pdo->prepare("SELECT COUNT(*) FROM transactions WHERE ps_unit_id = ? AND status = 'active'");
+        $stmt->execute([$id]);
+        if ($stmt->fetchColumn() > 0) {
+            throw new Exception("Unit tidak dapat dihapus karena sedang digunakan dalam sesi aktif.");
+        }
+
+        // Delete dependencies first (history)
+        $stmt = $pdo->prepare("DELETE FROM price_history WHERE ps_unit_id = ?");
+        $stmt->execute([$id]);
+
+        $stmt = $pdo->prepare("DELETE FROM ps_units WHERE id = ?");
+        $stmt->execute([$id]);
+
+        echo json_encode(['success' => true, 'message' => 'Unit berhasil dihapus']);
     } elseif ($action === 'history') {
         $stmt = $pdo->query("SELECT h.*, u.nama, u.nomor_unit 
                             FROM price_history h 

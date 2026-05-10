@@ -13,8 +13,9 @@ require_once '../includes/modals.php';
                 </button>
             </li>
             <li class="nav-item">
-                <button class="nav-link py-2 px-4 rounded-3" id="jual-tab" data-bs-toggle="pill" data-bs-target="#jual" type="button">
+                <button class="nav-link py-2 px-4 rounded-3 d-flex align-items-center" id="jual-tab" data-bs-toggle="pill" data-bs-target="#jual" type="button">
                     <i class="bi bi-cart4 me-2"></i>Penjualan Produk
+                    <span class="badge bg-primary ms-2" id="cart-count">0</span>
                 </button>
             </li>
         </ul>
